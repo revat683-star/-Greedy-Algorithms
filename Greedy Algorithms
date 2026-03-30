@@ -1,0 +1,194 @@
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+class GreedyAlgorithms {
+public:
+    // Activity Selection Problem
+    void activitySelection(vector<pair<int, int>>& activities) {
+        sort(activities.begin(), activities.end(), 
+             [](auto& a, auto& b) { return a.second < b.second; });
+        
+        cout << "Selected Activities:\n";
+        int lastEnd = -1;
+        for (auto& activity : activities) {
+            if (activity.first >= lastEnd) {
+                cout << "Start: " << activity.first << ", End: " << activity.second << endl;
+                lastEnd = activity.second;
+            }
+        }
+    }
+
+    // Job Sequencing with Deadlines
+    void jobSequencing(vector<string>& jobs, vector<int>& deadlines, vector<int>& profits) {
+        int n = jobs.size();
+        vector<int> jobSequence(n, -1);
+        
+        // Sort by profits (descending)
+        vector<pair<int, string>> sortedJobs;
+        for (int i = 0; i < n; i++) {
+            sortedJobs.push_back({profits[i], jobs[i]});
+        }
+        sort(sortedJobs.begin(), sortedJobs.end(), 
+             [](auto& a, auto& b) { return a.first > b.first; });
+        
+        int totalProfit = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = min(n - 1, deadlines[i] - 1); j >= 0; j--) {
+                if (jobSequence[j] == -1) {
+                    jobSequence[j] = i;
+                    totalProfit += profits[i];
+                    break;
+                }
+            }
+        }
+        
+        cout << "\nJob Sequencing:\n";
+        for (int slot = 0; slot < n; slot++) {
+            if (jobSequence[slot] != -1) {
+                cout << "Slot " << slot << ": " << jobs[jobSequence[slot]] << endl;
+            }
+        }
+        cout << "Total Profit: " << totalProfit << endl;
+    }
+
+    // Fractional Knapsack
+    void fractionalKnapsack(vector<int>& weights, vector<int>& values, int capacity) {
+        int n = weights.size();
+        vector<pair<double, int>> ratio;
+        
+        for (int i = 0; i < n; i++) {
+            ratio.push_back({(double)values[i] / weights[i], i});
+        }
+        sort(ratio.begin(), ratio.end(), 
+             [](auto& a, auto& b) { return a.first > b.first; });
+        
+        double totalValue = 0;
+        int remainingCapacity = capacity;
+        
+        cout << "\nFractional Knapsack:\n";
+        for (auto& r : ratio) {
+            int idx = r.second;
+            if (weights[idx] <= remainingCapacity) {
+                totalValue += values[idx];
+                remainingCapacity -= weights[idx];
+                cout << "Item " << idx << ": 100% taken (Weight: " << weights[idx] 
+                     << ", Value: " << values[idx] << ")\n";
+            } else if (remainingCapacity > 0) {
+                double fraction = (double)remainingCapacity / weights[idx];
+                totalValue += values[idx] * fraction;
+                cout << "Item " << idx << ": " << (fraction * 100) << "% taken\n";
+                remainingCapacity = 0;
+            }
+        }
+        cout << "Maximum Value: " << totalValue << endl;
+    }
+
+    // Huffman Coding
+    struct HuffmanNode {
+        char data;
+        int freq;
+        HuffmanNode *left, *right;
+        
+        HuffmanNode(char d, int f) : data(d), freq(f), left(nullptr), right(nullptr) {}
+    };
+    
+    struct Compare {
+        bool operator()(HuffmanNode* a, HuffmanNode* b) {
+            return a->freq > b->freq;
+        }
+    };
+
+    void printHuffmanCodes(HuffmanNode* root, string str) {
+        if (!root) return;
+        
+        if (root->data != '$') {
+            cout << root->data << ": " << str << endl;
+        }
+        
+        printHuffmanCodes(root->left, str + "0");
+        printHuffmanCodes(root->right, str + "1");
+    }
+
+    void huffmanCoding(vector<char>& chars, vector<int>& freqs) {
+        priority_queue<HuffmanNode*, vector<HuffmanNode*>, Compare> pq;
+        
+        for (int i = 0; i < chars.size(); i++) {
+            pq.push(new HuffmanNode(chars[i], freqs[i]));
+        }
+        
+        while (pq.size() > 1) {
+            HuffmanNode* left = pq.top(); pq.pop();
+            HuffmanNode* right = pq.top(); pq.pop();
+            
+            HuffmanNode* newNode = new HuffmanNode('$', left->freq + right->freq);
+            newNode->left = left;
+            newNode->right = right;
+            pq.push(newNode);
+        }
+        
+        HuffmanNode* root = pq.top();
+        cout << "\nHuffman Codes:\n";
+        printHuffmanCodes(root, "");
+    }
+
+    // Minimum Coins (Greedy - may not always be optimal)
+    void minCoinsGreedy(int amount, vector<int>& coins) {
+        sort(coins.begin(), coins.end(), greater<int>());
+        
+        int remaining = amount;
+        vector<int> result;
+        
+        for (int coin : coins) {
+            while (remaining >= coin) {
+                result.push_back(coin);
+                remaining -= coin;
+            }
+        }
+        
+        if (remaining == 0) {
+            cout << "\nMinimum Coins (Greedy):\n";
+            for (int coin : result) cout << coin << " ";
+            cout << "\nTotal coins: " << result.size() << endl;
+        } else {
+            cout << "Cannot make exact amount with given coins!\n";
+        }
+    }
+};
+
+int main() {
+    GreedyAlgorithms ga;
+
+    // Activity Selection
+    cout << "=== Activity Selection ===" << endl;
+    vector<pair<int, int>> activities = {{1, 4}, {3, 5}, {0, 6}, {5, 7}, {3, 9}, {5, 9}, {6, 10}, {8, 11}};
+    ga.activitySelection(activities);
+
+    // Job Sequencing
+    cout << "\n=== Job Sequencing ===" << endl;
+    vector<string> jobs = {"J1", "J2", "J3", "J4", "J5"};
+    vector<int> deadlines = {2, 1, 2, 1, 3};
+    vector<int> profits = {100, 50, 150, 200, 120};
+    ga.jobSequencing(jobs, deadlines, profits);
+
+    // Fractional Knapsack
+    cout << "\n=== Fractional Knapsack ===" << endl;
+    vector<int> weights = {10, 20, 30};
+    vector<int> values = {60, 100, 120};
+    int capacity = 50;
+    ga.fractionalKnapsack(weights, values, capacity);
+
+    // Huffman Coding
+    cout << "\n=== Huffman Coding ===" << endl;
+    vector<char> chars = {'a', 'b', 'c', 'd', 'e', 'f'};
+    vector<int> freqs = {45, 13, 12, 16, 9, 5};
+    ga.huffmanCoding(chars, freqs);
+
+    // Minimum Coins
+    cout << "\n=== Minimum Coins (Greedy) ===" << endl;
+    vector<int> coins = {1, 5, 10, 25};
+    ga.minCoinsGreedy(47, coins);
+
+    return 0;
+}
